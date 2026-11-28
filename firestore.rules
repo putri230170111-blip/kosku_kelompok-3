@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Kosku - Firestore security rules.
+// Prinsip: setiap user HANYA boleh menyentuh data miliknya sendiri
+// (users/{uid}/...). Tanpa login → tidak ada akses sama sekali.
+//
+// Catatan keamanan:
+// - Gemini API key TIDAK PERNAH disimpan di Firestore (hanya di
+//   secure storage perangkat), jadi tidak ada rahasia di database ini.
+// - Data yang ditulis app sudah berupa field bertipe jelas (string/int),
+//   dan nilai uang selalu integer Rupiah bulat.
+// - Apply per dokumen di app juga tahan terhadap data tidak valid
+//   (sync_service._terapkanDocRemote memakai try/catch per dokumen).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Semua path lain → tolak (default-deny eksplisit).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
